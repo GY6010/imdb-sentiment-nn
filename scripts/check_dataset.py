@@ -79,8 +79,10 @@ def check(path: Path) -> tuple[bool, list[str]]:
     # a truncated download usually leaves the final record unterminated; the
     # 10 MB API cap only bites on the larger file, so limit the check to it
     if size > 10_000_000:
-        tail = path.read_bytes()[-2:]
-        if tail not in (b"\r\n", b"\n"):
+        with path.open("rb") as f:
+            f.seek(-2, 2)
+            tail = f.read()
+        if tail[-1:] != b"\n":
             ok = False
             notes.append("  FAIL file does not end with a newline — download was truncated")
 
