@@ -34,8 +34,8 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -c "import torch, sklearn; print('torch', torch.__version__)"
 
-      - name: Build dataset
-        run: python scripts/build_dataset.py
+      - name: Verify dataset
+        run: python scripts/check_dataset.py
 
       - name: Train model
         run: python train.py

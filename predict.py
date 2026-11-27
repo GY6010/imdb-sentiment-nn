@@ -37,10 +37,10 @@ class MLP(nn.Module):
             nn.BatchNorm1d(hidden_dim),
             nn.ReLU(),
             nn.Dropout(dropout),
-            nn.Linear(hidden_dim, hidden_dim // 2),
+            nn.Linear(hidden_dim, max(16, hidden_dim // 2)),
             nn.ReLU(),
             nn.Dropout(dropout),
-            nn.Linear(hidden_dim // 2, 1),
+            nn.Linear(max(16, hidden_dim // 2), 1),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

@@ -1,5 +1,22 @@
 """Train a neural network sentiment classifier on IMDB reviews.
 
+Dataset
+-------
+The dataset is distributed by the course in `session-400/datasets`. Two files are
+offered; this project ships one of them verbatim in `data/`:
+
+    imdb_balanced_10k.csv   10,000 balanced reviews  <-- default, use this
+    imdb_top_500.csv           500 balanced reviews  (fallback, weaker signal)
+
+Columns:
+
+    text    raw review, still containing HTML fragments such as <br /><br />
+    label   1 = positive, 0 = negative
+    rating  1-10 star rating that produced the label (not used as a feature)
+
+The file is committed verbatim. All cleaning happens here, at load time, so the
+repository keeps a byte-identical copy of what the teacher handed out.
+
 Approach (course Option A: BoW/TF-IDF + feedforward neural network)
 ------------------------------------------------------------------
 1. Clean and normalise each review (strip HTML, lowercase, strip punctuation).
@@ -7,7 +24,8 @@ Approach (course Option A: BoW/TF-IDF + feedforward neural network)
 3. Feed the sparse TF-IDF vectors into a small fully connected network built
    in PyTorch:
         Linear -> BatchNorm -> ReLU -> Dropout -> Linear -> ReLU -> Dropout -> Linear
-4. Train with Adam + early stopping on a validation split.
+4. Train with AdamW + early stopping on a validation split.
+
 5. Persist every artefact required for downstream deployment:
 
        model/model.pt             trained weights (state_dict + architecture)
@@ -88,10 +106,10 @@ class MLP(nn.Module):
             nn.BatchNorm1d(hidden_dim),
             nn.ReLU(),
             nn.Dropout(dropout),
-            nn.Linear(hidden_dim, hidden_dim // 2),
+            nn.Linear(hidden_dim, max(16, hidden_dim // 2)),
             nn.ReLU(),
             nn.Dropout(dropout),
-            nn.Linear(hidden_dim // 2, 1),
+            nn.Linear(max(16, hidden_dim // 2), 1),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -152,14 +170,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Train IMDB sentiment MLP")
     parser.add_argument("--data", default="data/imdb_balanced_10k.csv")
     parser.add_argument("--out-dir", default="model")
-    parser.add_argument("--max-features", type=int, default=10000)
-    parser.add_argument("--hidden-dim", type=int, default=128)
-    parser.add_argument("--dropout", type=float, default=0.5)
-    parser.add_argument("--lr", type=float, default=3e-4)
-    parser.add_argument("--batch-size", type=int, default=128)
-    parser.add_argument("--epochs", type=int, default=30)
-    parser.add_argument("--patience", type=int, default=4)
-    parser.add_argument("--weight-decay", type=float, default=5e-3)
+    parser.add_argument("--max-features", type=int, default=20000)
+    parser.add_argument("--hidden-dim", type=int, default=32)
+    parser.add_argument("--dropout", type=float, default=0.7)
+    parser.add_argument("--lr", type=float, default=2e-4)
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--epochs", type=int, default=80)
+    parser.add_argument("--patience", type=int, default=12)
+    parser.add_argument("--weight-decay", type=float, default=2e-2)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -177,6 +195,12 @@ def main() -> None:
     df["label"] = df["label"].astype(int)
     df["clean"] = df["text"].map(clean_text)
     df = df[df["clean"].str.len() > 0]
+
+    print(f"Dataset : {args.data}")
+    print(f"Rows    : {len(df)} ({int((df.label == 1).sum())} positive / "
+          f"{int((df.label == 0).sum())} negative)")
+    if "rating" in df.columns:
+        print(f"Ratings : {sorted(df['rating'].dropna().unique().tolist())}")
 
     X_tr, X_te, y_tr, y_te = train_test_split(
         df["clean"].values,
