@@ -10,7 +10,7 @@ to the Hugging Face Hub. No manual uploads, ever.
 | **GitHub Actions** | [![Train and Upload to Hugging Face](https://github.com/GY6010/imdb-sentiment-nn/actions/workflows/train-and-upload.yml/badge.svg)](https://github.com/GY6010/imdb-sentiment-nn/actions/workflows/train-and-upload.yml) |
 | **Model on Hub** | https://huggingface.co/GY6010/imdb-sentiment-nn |
 | **Task** | Binary sentiment classification of movie reviews |
-| **Test accuracy** | **0.894** (F1 0.893, ROC-AUC 0.9601) |
+| **Test accuracy** | **0.904** (F1 0.906, ROC-AUC 0.9663) |
 
 ---
 
@@ -86,16 +86,16 @@ Approach **A** from the assignment: TF-IDF features into a feedforward network.
 raw review
    │  clean_text(): strip HTML, lowercase, remove punctuation
    ▼
-TfidfVectorizer(ngram_range=(1,2), max_features=10000, sublinear_tf=True)
-   │  10,000-dim sparse vector
+TfidfVectorizer(ngram_range=(1,2), max_features=20000, sublinear_tf=True)
+   │  20,000-dim sparse vector
    ▼
-Linear(10000→128) → BatchNorm → ReLU → Dropout(0.5)
-Linear(128→64)    → ReLU → Dropout(0.5)
-Linear(64→1)      → sigmoid
+Linear(20000→32) → BatchNorm → ReLU → Dropout(0.7)
+Linear(32→16)     → ReLU → Dropout(0.7)
+Linear(16→1)      → sigmoid
 ```
 
-Training: AdamW (lr 3e-4, weight decay 5e-3), BCE-with-logits, batch size 128,
-early stopping on validation loss with patience 4.
+Training: AdamW (lr 2e-4, weight decay 2e-2), BCE-with-logits, batch size 32,
+early stopping on validation loss with patience 12.
 
 Split: 80 / 10 / 10 (train / validation / test), stratified and seeded.
 
@@ -103,24 +103,27 @@ Split: 80 / 10 / 10 (train / validation / test), stratified and seeded.
 
 | Metric | Value |
 |---|---:|
-| Accuracy | 0.8938 |
-| Precision | 0.8978 |
-| Recall | 0.8888 |
-| F1 | 0.8933 |
-| ROC-AUC | 0.9601 |
+| Accuracy | 0.9044 |
+| Precision | 0.8899 |
+| Recall | 0.9228 |
+| F1 | 0.9061 |
+| ROC-AUC | 0.9663 |
 
 Confusion matrix (n = 1,997 test reviews):
 
 | | Predicted negative | Predicted positive |
 |---|---:|---:|
-| **Actual negative** | 898 | 101 |
-| **Actual positive** | 111 | 887 |
+| **Actual negative** | 885 | 114 |
+| **Actual positive** | 77 | 921 |
 
-The model converges in 3 epochs and early-stops at epoch 7 — small data means
-regularisation matters more than capacity. Three configurations were compared
-(20k/256/0.35, 8k/128/0.5, 10k/128/0.5 with weight decay); the last won on test
-accuracy and F1. The numbers above come from the CI run on a Linux runner; a
-local Windows run with the same seed lands within ±0.005.
+The model reaches its best validation loss at epoch 9 and early-stops at epoch
+21. With 10,000 reviews the network can afford 20,000 TF-IDF features; with only
+500 (the `imdb_top_500.csv` alternative) the same architecture overfits badly, so
+capacity — not epochs — is the binding constraint.
+
+Recall exceeds precision (0.923 vs 0.890): the model is slightly more willing to
+call a review positive, which is the right trade-off for a review-aggregation
+dashboard where a missed positive costs more than a false alarm.
 
 ---
 
