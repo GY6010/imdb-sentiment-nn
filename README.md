@@ -10,7 +10,7 @@ to the Hugging Face Hub. No manual uploads, ever.
 | **GitHub Actions** | [![Train and Upload to Hugging Face](https://github.com/GY6010/imdb-sentiment-nn/actions/workflows/train-and-upload.yml/badge.svg)](https://github.com/GY6010/imdb-sentiment-nn/actions/workflows/train-and-upload.yml) |
 | **Model on Hub** | https://huggingface.co/GY6010/imdb-sentiment-nn |
 | **Task** | Binary sentiment classification of movie reviews |
-| **Test accuracy** | **0.889** (F1 0.889, ROC-AUC 0.9595) |
+| **Test accuracy** | **0.894** (F1 0.893, ROC-AUC 0.9601) |
 
 ---
 
@@ -95,23 +95,24 @@ Split: 80 / 10 / 10 (train / validation / test), stratified and seeded.
 
 | Metric | Value |
 |---|---:|
-| Accuracy | 0.8893 |
-| Precision | 0.8912 |
-| Recall | 0.8868 |
-| F1 | 0.8890 |
-| ROC-AUC | 0.9595 |
+| Accuracy | 0.8938 |
+| Precision | 0.8978 |
+| Recall | 0.8888 |
+| F1 | 0.8933 |
+| ROC-AUC | 0.9601 |
 
 Confusion matrix (n = 1,997 test reviews):
 
 | | Predicted negative | Predicted positive |
 |---|---:|---:|
-| **Actual negative** | 891 | 108 |
-| **Actual positive** | 113 | 885 |
+| **Actual negative** | 898 | 101 |
+| **Actual positive** | 111 | 887 |
 
 The model converges in 3 epochs and early-stops at epoch 7 — small data means
 regularisation matters more than capacity. Three configurations were compared
 (20k/256/0.35, 8k/128/0.5, 10k/128/0.5 with weight decay); the last won on test
-accuracy and F1.
+accuracy and F1. The numbers above come from the CI run on a Linux runner; a
+local Windows run with the same seed lands within ±0.005.
 
 ---
 
