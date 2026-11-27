@@ -38,7 +38,13 @@ jobs:
         run: python scripts/check_dataset.py
 
       - name: Train model
-        run: python train.py
+        run: |
+          if [ -f data/imdb_balanced_10k.csv ]; then
+            python train.py --data data/imdb_balanced_10k.csv
+          else
+            echo "::warning::imdb_balanced_10k.csv not present, falling back to imdb_top_500.csv"
+            python train.py --data data/imdb_top_500.csv
+          fi
 
       - name: Show metrics
         run: cat model/metrics.json
