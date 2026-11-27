@@ -1,0 +1,71 @@
+name: Train and Upload to Hugging Face
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  train-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -c "import torch, sklearn; print('torch', torch.__version__)"
+
+      - name: Build dataset
+        run: python scripts/build_dataset.py
+
+      - name: Train model
+        run: python train.py
+
+      - name: Show metrics
+        run: cat model/metrics.json
+
+      - name: Upload artefacts to Hugging Face Hub
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python upload_to_hf.py --repo-id "${{ vars.HF_REPO_ID || format('{0}/imdb-sentiment-nn', github.repository_owner) }}"
+
+      - name: Save run summary
+        if: always()
+        run: |
+          {
+            echo "### Sentiment model CI"
+            echo ""
+            if [ -f model/metrics.json ]; then
+              python - <<'PY'
+          import json
+          m = json.load(open("model/metrics.json"))
+          print("| Metric | Value |")
+          print("|---|---:|")
+          for k in ("accuracy", "precision", "recall", "f1", "roc_auc"):
+              print(f"| {k} | {m[k]} |")
+          print(f"\nBest epoch: {m['best_epoch']} / {m['epochs_run']}")
+          PY
+            else
+              echo "Training did not produce metrics."
+            fi
+          } >> $GITHUB_STEP_SUMMARY
